@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kiran, AI and creative developer</title>
-<meta name="claude:search" content="A portfolio site for Kiran showing AI chatbot, website, game and Blender projects. Visitors scroll through a 3D journey with a particle name, a rotating curved gallery, a tunnel and a warm contact finale with extra photo frames; clicking a frame zooms into it. Looping background music with a sound on/off button.">
+<meta name="claude:search" content="A portfolio site for Kiran showing AI chatbot, website, game and Blender projects. Visitors scroll through a 3D journey with a particle name, a rotating curved gallery, a tunnel and a warm contact finale with extra photo frames; clicking a frame zooms into it, and a View all images button there opens a grid of every photo. Looping background music with a sound on/off button.">
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--ink:#07101f;--chalk:#eef2fb;--amber:#ffb020;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -28,9 +28,20 @@ p{max-width:52ch}
 #zoom.open{opacity:1;visibility:visible}
 #zoom img{max-width:92vw;max-height:80vh;border-radius:14px;box-shadow:0 20px 80px #000;transform:scale(.3);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
 #zoom.open img{transform:scale(1)}
-#zoom button{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));right:5vw;font:600 15px "Instrument Sans",system-ui,sans-serif;color:var(--chalk);background:rgba(7,16,31,.55);border:1px solid var(--chalk);border-radius:30px;padding:8px 16px;cursor:pointer}
-#zoom button:focus-visible{outline:3px solid var(--amber);outline-offset:4px}
-@media (prefers-reduced-motion:reduce){#zoom,#zoom img{transition:none}}
+.pill{font:600 15px "Instrument Sans",system-ui,sans-serif;color:var(--chalk);background:rgba(7,16,31,.55);border:1px solid var(--chalk);border-radius:30px;padding:8px 16px;cursor:pointer}
+.pill:focus-visible{outline:3px solid var(--amber);outline-offset:4px}
+#zoom .zbar{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));right:5vw;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px}
+#gall{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;background:var(--ink);opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+#gall.open{opacity:1;visibility:visible}
+#gall header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:calc(16px + env(safe-area-inset-top,0px)) 5vw 14px}
+#gall h3{font:500 1.05rem Unbounded,system-ui,sans-serif}
+#ggrid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;align-content:start;padding:4px 5vw calc(28px + env(safe-area-inset-bottom,0px))}
+.thumb{display:block;padding:0;border:2px solid transparent;border-radius:10px;overflow:hidden;background:none;cursor:pointer;transition:transform .2s,border-color .2s}
+.thumb canvas{display:block;width:100%;height:auto}
+.thumb:hover{transform:scale(1.04);border-color:var(--chalk)}
+.thumb[aria-current=true]{border-color:var(--amber)}
+.thumb:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){#zoom,#zoom img,#gall,.thumb{transition:none}.thumb:hover{transform:none}}
 #ask{text-align:center;font:400 1.15rem "Instrument Sans",system-ui,sans-serif}
 #ask p{margin:0 auto}
 button.btn{border:0;font:600 1rem "Instrument Sans",system-ui,sans-serif;cursor:pointer}
@@ -42,7 +53,8 @@ button.btn:focus-visible{outline:3px solid var(--amber);outline-offset:4px}
 <body>
 <div id="load" role="dialog" aria-label="Sound choice"><span id="pct">0</span><div id="ask" hidden><p>Play background music?</p><button class="btn" type="button" data-s="1">Sound on</button><button class="btn" type="button" data-s="0">Sound off</button></div></div>
 <canvas id="c" aria-hidden="true"></canvas>
-<div id="zoom" role="dialog" aria-modal="true" aria-label="Project preview"><img alt="Project preview"><button type="button">Close ✕</button></div>
+<div id="zoom" role="dialog" aria-modal="true" aria-label="Project preview"><img alt="Project preview"><div class="zbar"><button class="pill" id="zall" type="button">View all images</button><button class="pill" id="zclose" type="button">Close ✕</button></div></div>
+<div id="gall" role="dialog" aria-modal="true" aria-label="All images"><header><h3>All images <span id="gcount"></span></h3><button class="pill" id="gback" type="button">← Back</button></header><div id="ggrid"></div></div>
 <nav><a href="#top">Kiran</a><span><a href="#work">Work</a><a href="#contact">Contact</a><button id="snd" type="button" aria-pressed="false">♪ Sound off</button></span></nav>
 <section id="top"><h1>I Design Websites, Logos, Social media posts, 3D graphics.</h1><p>Scroll to fly through my work.</p></section>
 <section id="work"><h2>T-shirt design</h2><p>This was my first foray into graphic design, creating a simple yet effective 
@@ -120,16 +132,29 @@ function start(){
   g.position.set(side*(5.2+(j%3)*.9),((j%4)-1.5)*2.2+side*.4,-102-i*1.6);g.userData.y=g.position.y;
   g.rotation.set(0,-side*.55,side*.05*(i%3-1));fl.push(g);S.add(g)}
 
- const zoom=document.getElementById('zoom'),zi=zoom.querySelector('img'),rc=new THREE.Raycaster(),ndc=new THREE.Vector2(),targets=[];let last=null;
- ring.children.forEach(o=>{o.userData.img=o.material.map.image;targets.push(o)});
- fl.forEach(g=>{const im=g.children[1].material.map.image;g.children.forEach(o=>{o.userData.img=im;targets.push(o)})});
- function pick(e){ndc.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);rc.setFromCamera(ndc,cam);const h=rc.intersectObjects(targets,false)[0];return h&&h.distance<35?h.object.userData.img:null}
- function closeZ(){zoom.classList.remove('open');document.body.style.overflow='';if(last&&last.focus)last.focus()}
+ const zoom=document.getElementById('zoom'),zi=zoom.querySelector('img'),zall=document.getElementById('zall'),zx=document.getElementById('zclose'),gall=document.getElementById('gall'),ggrid=document.getElementById('ggrid');let cur=0;const rc=new THREE.Raycaster(),ndc=new THREE.Vector2(),targets=[];let last=null;
+ ring.children.forEach((o,k)=>{o.userData.img=o.material.map.image;o.userData.idx=k;targets.push(o)});
+ fl.forEach((g,k)=>{const im=g.children[1].material.map.image;g.children.forEach(o=>{o.userData.img=im;o.userData.idx=k;targets.push(o)})});
+ function pick(e){ndc.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);rc.setFromCamera(ndc,cam);const h=rc.intersectObjects(targets,false)[0];return h&&h.distance<35?h.object.userData:null}
+ function closeZ(){gall.classList.remove('open');zoom.classList.remove('open');document.body.style.overflow='';if(last&&last.focus)last.focus()}
  addEventListener('click',e=>{if(zoom.classList.contains('open')){closeZ();return}
-  if(e.target.closest('a,button'))return;const im=pick(e);if(!im)return;
-  last=document.activeElement;zi.src=im.toDataURL('image/png');zi.style.transformOrigin=e.clientX+'px '+e.clientY+'px';
-  zoom.classList.add('open');document.body.style.overflow='hidden';zoom.querySelector('button').focus()});
- addEventListener('keydown',e=>{if(e.key==='Escape'&&zoom.classList.contains('open'))closeZ()});
+  if(e.target.closest('a,button'))return;const u=pick(e);if(!u)return;
+  cur=u.idx;last=document.activeElement;zi.src=u.img.toDataURL('image/png');zi.style.transformOrigin=e.clientX+'px '+e.clientY+'px';
+  zoom.classList.add('open');document.body.style.overflow='hidden';zx.focus()});
+ function openG(){ggrid.textContent='';
+  ft.forEach((tx,i)=>{const b=document.createElement('button'),c=document.createElement('canvas');
+   c.width=320;c.height=180;c.getContext('2d').drawImage(tx.image,0,0,320,180);
+   b.type='button';b.className='thumb';b.dataset.i=i;b.setAttribute('aria-label','Image '+(i+1)+' of '+ft.length);
+   if(i===cur)b.setAttribute('aria-current','true');b.appendChild(c);ggrid.appendChild(b)});
+  document.getElementById('gcount').textContent='('+ft.length+')';
+  gall.classList.add('open');ggrid.children[cur].focus()}
+ function closeG(to){gall.classList.remove('open');to.focus()}
+ zall.addEventListener('click',e=>{e.stopPropagation();openG()});
+ gall.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('.thumb');
+  if(b){cur=+b.dataset.i;zi.src=ft[cur].image.toDataURL('image/png');closeG(zx)}
+  else if(e.target.closest('#gback')||e.target===gall||e.target===ggrid)closeG(zall)});
+ addEventListener('keydown',e=>{if(e.key!=='Escape')return;
+  if(gall.classList.contains('open'))closeG(zall);else if(zoom.classList.contains('open'))closeZ()});
  addEventListener('pointermove',e=>{if(!zoom.classList.contains('open'))document.documentElement.style.cursor=pick(e)?'zoom-in':''});
  const Z=[10,-22,-22,-22,-22,-96,-134],m={x:99,y:99},calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const cool=new THREE.Color(0x07101f),warm=new THREE.Color(0x3a0b04);
