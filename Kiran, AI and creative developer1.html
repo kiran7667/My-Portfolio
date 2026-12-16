@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kiran, AI and creative developer</title>
+<meta name="claude:search" content="A portfolio site for Kiran showing AI chatbot, website, game and Blender projects. Visitors scroll through a 3D journey with a particle name, a rotating curved gallery, a tunnel and a warm contact finale.">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#07101f;--chalk:#eef2fb;--amber:#ffb020;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-behavior:smooth;scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;margin:0}
+body{background:var(--ink);color:var(--chalk);font:400 17px/1.55 "Instrument Sans",system-ui,sans-serif}
+canvas#c{position:fixed;inset:0;width:100%;height:100%}
+nav{position:fixed;top:0;left:0;right:0;z-index:3;display:flex;justify-content:space-between;padding:calc(18px + env(safe-area-inset-top,0px)) 5vw 18px}
+a{color:inherit}nav a{text-decoration:none;margin-left:22px;font-weight:600}nav a:first-child{margin:0}
+a:focus-visible{outline:3px solid var(--amber);outline-offset:4px}
+section{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;justify-content:flex-end;padding:90px 5vw 8vh;text-shadow:0 2px 14px #000}
+h1,h2{font-family:Unbounded,system-ui,sans-serif;line-height:1.1}
+h1{font-size:clamp(1.3rem,3vw,2.2rem);font-weight:500;max-width:22ch}
+h2{font-size:clamp(1.7rem,5vw,3.8rem);font-weight:800;margin-bottom:14px}
+p{max-width:52ch}
+.mid{justify-content:center;align-items:center;text-align:center}
+.btn{display:inline-block;margin:26px 8px 0;padding:14px 26px;border-radius:40px;background:var(--chalk);color:var(--ink);font-weight:600;text-decoration:none;text-shadow:none}
+#load{position:fixed;inset:0;z-index:9;background:var(--ink);display:grid;place-content:center;font:500 3rem Unbounded,sans-serif;transition:opacity .6s,visibility .6s}
+#load.done{opacity:0;visibility:hidden}
+</style>
+</head>
+<body>
+<div id="load">0</div>
+<canvas id="c" aria-hidden="true"></canvas>
+<nav><a href="#top">Kiran</a><span><a href="#work">Work</a><a href="#contact">Contact</a></span></nav>
+<section id="top"><h1>I Design Websites, Logos, Social media posts, 3D graphics.</h1><p>Scroll to fly through my work.</p></section>
+<section id="work"><h2>T-shirt design</h2><p>This was my first foray into graphic design, creating a simple yet effective t-shirt design for a local business.</p></section>
+<section><h2>Paw Crossing</h2><p>An Android game where a dog crosses the road for virtual coins, with a provably fair multiplayer server in Node.js.<br><a href="https://superlative-conkies-de0b7e.netlify.app" target="_blank" rel="noopener">Play Paw Crossing</a></p></section>
+<section><h2>Flying car short</h2><p>A Blender scene and YouTube Shorts script: a car meets an obstacle, fires compressed-gas thrusters and flies over it.</p></section>
+<section class="mid"><h2>What I work with</h2><p>Node.js, AI model APIs, retrieval search, HTML and JavaScript, Blender and video editing.</p></section>
+<section id="contact" class="mid"><h2>Let’s talk about your next project</h2><p>Tell me what you want built.</p><div><a class="btn" href="mailto:you@example.com">Email me</a><a class="btn" href="https://github.com/kiran7667" target="_blank" rel="noopener">See my GitHub</a></div></section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const load=document.getElementById('load');
+let n=0;const t=setInterval(()=>{n=Math.min(100,n+4);load.textContent=n;if(n==100){clearInterval(t);load.className='done'}},30);
+(document.fonts?document.fonts.load('800 200px Unbounded'):Promise.resolve()).catch(()=>{}).then(start);
+
+function tex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));return c}
+function art(i,title){return new THREE.CanvasTexture(tex(1024,576,g=>{
+ g.fillStyle=['#0f7a4f','#2443d6','#e8930c','#5b2bb5'][i];g.fillRect(0,0,1024,576);g.fillStyle='#fff';
+ const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+ if(i==0)[[90,80,480],[420,190,500],[90,300,380]].forEach((b,k)=>box(b[0],b[1],b[2],80,k==1?'#c9f7d8':'#fff'));
+ if(i==1)for(let k=0;k<6;k++){g.strokeStyle='#fff';g.lineWidth=6;g.strokeRect(220+k*45,60+k*28,460,260)}
+ if(i==2){box(0,130,1024,260,'#222');for(let x=30;x<1024;x+=150)box(x,252,80,14,'#fff');box(440,190,110,80,'#ffd9a0');box(520,160,60,60,'#ffd9a0')}
+ if(i==3){box(280,200,440,90,'#fff');box(380,130,220,70,'#bfa8ff');box(320,290,70,70,'#111');box(610,290,70,70,'#111');for(let k=0;k<5;k++)box(300+k*95,390+k%2*30,35,35,'#ffb020')}
+ g.fillStyle='#fff';g.font='800 62px Unbounded,sans-serif';g.fillText(title,50,530)}))}
+
+function start(){
+ if(!window.THREE)return;
+ let R;try{R=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true})}catch(e){return}
+ R.setPixelRatio(Math.min(devicePixelRatio,2));
+ const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(50,1,.1,200);
+ S.fog=new THREE.Fog(0x07101f,12,55);
+ const grid=new THREE.GridHelper(60,40,0x5578c8,0x5578c8);grid.rotation.x=Math.PI/2;grid.position.z=-4;grid.material.transparent=true;grid.material.opacity=.22;S.add(grid);
+
+ const d=tex(900,240,g=>{g.fillStyle='#fff';g.font='800 180px Unbounded,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('KIRAN',450,120,880)}).getContext('2d').getImageData(0,0,900,240).data;
+ const home=[];for(let y=0;y<240;y+=4)for(let x=0;x<900;x+=4)if(d[(y*900+x)*4+3]>128)home.push((x-450)/65,(120-y)/65+.4,Math.random()*.6);
+ const pg=new THREE.BufferGeometry(),pos=new Float32Array(home.map(v=>v+(Math.random()-.5)*12));
+ pg.setAttribute('position',new THREE.BufferAttribute(pos,3));
+ S.add(new THREE.Points(pg,new THREE.PointsMaterial({size:.07,color:0xeef2fb})));
+
+ const ring=new THREE.Group();ring.position.set(0,.8,-40);S.add(ring);
+ ['Seed assistant','FORM studio','Paw Crossing','Flying car'].forEach((name,i)=>ring.add(new THREE.Mesh(
+  new THREE.CylinderGeometry(8,8,5.4,32,1,true,i*Math.PI/2-.6,1.2),new THREE.MeshBasicMaterial({map:art(i,name),side:THREE.DoubleSide}))));
+
+ring.children[0].material.map=new THREE.TextureLoader().load('Untitled-1.jpg');
+
+ const frames=[];const eg=new THREE.EdgesGeometry(new THREE.PlaneGeometry(11,7));
+ for(let i=0;i<22;i++){const f=new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:i%4?0x5b86ff:0xffb020}));f.position.z=-54-i*3.5;f.rotation.z=i*.09;frames.push(f);S.add(f)}
+
+ const city=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial(),420),o=new THREE.Object3D(),col=new THREE.Color();
+ for(let i=0;i<420;i++){const a=Math.random()*6.283,r=6+Math.random()*14;o.position.set(Math.cos(a)*r,Math.sin(a)*r,-138-Math.random()*40);o.scale.set(.4+Math.random()*2,.4+Math.random()*2,1+Math.random()*5);o.updateMatrix();city.setMatrixAt(i,o.matrix);city.setColorAt(i,col.setHSL(Math.random()*.09,.95,.2+Math.random()*.4))}
+ S.add(city);
+
+ const Z=[10,-22,-22,-22,-22,-96,-134],m={x:99,y:99},calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const cool=new THREE.Color(0x07101f),warm=new THREE.Color(0x3a0b04);
+ addEventListener('pointermove',e=>{m.x=e.clientX/innerWidth*2-1;m.y=1-e.clientY/innerHeight*2});
+ let back=0,s=0;
+ function size(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();back=Math.max(0,15.5/cam.aspect-10);S.fog.near=12+back;S.fog.far=55+back}
+ addEventListener('resize',size);size();
+ const secs=[...document.querySelectorAll('section')];
+ (function tick(time){
+  let k=0;secs.forEach((e,i)=>{if(scrollY>=e.offsetTop-2)k=i});
+  const e=secs[k],goal=Math.min(6,k+Math.max(0,(scrollY-e.offsetTop)/e.offsetHeight));
+  s+=(goal-s)*(calm?1:.08);
+  const i=Math.min(5,Math.floor(s)),f=s-i,q=f*f*(3-2*f);
+  cam.position.z=Z[i]+(Z[i+1]-Z[i])*q+back*Math.max(0,1-Math.max(0,s-4));
+  ring.rotation.y=-Math.min(3,Math.max(0,s-1))*Math.PI/2;
+  const d0=back+10,hy=Math.tan(.436)*d0,mx=m.x*hy*cam.aspect,my=m.y*hy;
+  if(s<1.2){for(let j=0;j<pos.length;j+=3){const dx=pos[j]-mx,dy=pos[j+1]-my,r=Math.hypot(dx,dy);
+   if(r<1.4&&!calm){pos[j]+=dx/(r+.1)*.18;pos[j+1]+=dy/(r+.1)*.18}
+   for(let a=0;a<3;a++)pos[j+a]+=(home[j+a]-pos[j+a])*.06}
+   pg.attributes.position.needsUpdate=true}
+  if(!calm){frames.forEach((fr,j)=>fr.rotation.z=j*.09+time*.0002);city.rotation.z=time*.00004}
+  S.fog.color.copy(cool).lerp(warm,Math.min(1,Math.max(0,s-5)));R.setClearColor(S.fog.color);
+  R.render(S,cam);requestAnimationFrame(tick)})(0);
+}
+</script>
+</body>
+</html>
